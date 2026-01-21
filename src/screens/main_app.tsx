@@ -1,7 +1,6 @@
 import { Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { AppTextStyles } from "../components/style_sheet/text_stylesheet";
 import { Colors } from "../components/app_color";
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AppButton from "../components/button";
 import { AppButtonStyles } from "../components/style_sheet/button_stylesheet";
 import { useState } from "react";
@@ -12,8 +11,6 @@ import { useLocalDataBase } from "../database/local_database";
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
 import { AppBar } from "../components/appbar";
 import Icon from "react-native-vector-icons/Ionicons";
-
-const Stack = createNativeStackNavigator();
 
 export const MainToDoScreen = ({ navigation }: any) => {
 

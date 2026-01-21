@@ -9,6 +9,7 @@ import {
 } from "../action/tasks_timer_action";
 
 const initialState = {
+  activeTaskId: null, // Track which task the timer is running for
   title: "",
   running: false,
   isPaused: false,
@@ -17,7 +18,7 @@ const initialState = {
   seconds: 0,
   startTimestamp: 0,
   pauseTimestamp: 0,
-  totalPausedTime: 0, // in milliseconds
+  totalPausedTime: 0,
 };
 
 export const timerReducer = (state = initialState, action: any) => {
@@ -30,7 +31,8 @@ export const timerReducer = (state = initialState, action: any) => {
         ...state, 
         running: true, 
         isPaused: false,
-        startTimestamp: action.payload,
+        activeTaskId: action.payload.taskId, 
+        startTimestamp: action.payload.timestamp,
         totalPausedTime: 0,
         hours: 0,
         minutes: 0,
@@ -63,6 +65,7 @@ export const timerReducer = (state = initialState, action: any) => {
         ...state, 
         running: false, 
         isPaused: false,
+        activeTaskId: null,
         hours: 0, 
         minutes: 0, 
         seconds: 0, 

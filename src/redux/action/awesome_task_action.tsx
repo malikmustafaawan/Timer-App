@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert } from "react-native";
 
 export const LOAD_TASKS = "LOAD_TASKS";
 export const ADD_TASK = "ADD_TASK";
@@ -8,15 +7,14 @@ export const DELETE_TASK = "DELETE_TASK";
 
 const STORAGE_KEY = "@AWESOME_TASKS";
 
-
 export interface AwesomeTask {
   id: string;
   title: string;
-  description: string;
-  status: string;
-  day: number;
-  hours: number;
-  min: number;
+  description?: string;
+  status: "Pending" | "Complete";
+  day?: number;
+  hours?: number;
+  min?: number;
 }
 
 export const loadTasks = () => async (dispatch: any) => {

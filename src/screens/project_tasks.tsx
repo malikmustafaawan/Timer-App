@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef} from "react";
-import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ScrollView,} from "react-native";
+import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView,} from "react-native";
 import { AppBar } from "../components/appbar";
 import { Colors } from "../components/app_color";
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -7,8 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../redux/store/timer_store";
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from "react-native-responsive-screen";
 import { 
-  startTimer, 
-  stopTimer, 
+  startTimer,  
   pauseTimer, 
   resumeTimer, 
   setTitle, 
@@ -21,12 +20,13 @@ import { ProjectTaskSheet } from "../components/style_sheet/project_task_stylesh
 import { BeautifulAlert } from "../components/custom_alert";
 import { CustomTextInput } from "../components/input_text";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { AppText } from "../components/text";
 
 
 export const TimerTaskScreen = ({ navigation, route }: any) => {
   const dispatch = useDispatch<AppDispatch>();
   const timer = useSelector((state: RootState) => state.timer);
-  const [title, setLocalTitle] = useState(timer.title);
+  const [title, setLocalTitle] = useState("");
   const [records, setRecords] = useState<any>([]);
   const tasks = useSelector((state: RootState) => state.tasks.tasks) || [];
   const { taskId, taskTitle } = route.params;
@@ -39,6 +39,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   const [search, setSearch] = useState("");
   const [isTimerInputFocused, setIsTimerInputFocused] = useState(false);
 
+  const isTimerForThisTask = timer.activeTaskId === taskId;
 
   const showAlert = (title: string, message: string) => {
     setAlertTitle(title);
@@ -46,7 +47,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     setAlertVisible(true);
   };
 
-  // Filter records based on search query
+  // Search tasks
   const filteredRecords = records.filter((record: any) => {
     const searchText = search.toLowerCase();
     return record.title.toLowerCase().includes(searchText);
@@ -61,7 +62,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   }, [taskId]);
 
   const getElapsedTime = () => {
-    if (!timer.startTimestamp) return { hours: 0, minutes: 0, seconds: 0 };
+    if (!timer.startTimestamp || !isTimerForThisTask) return { hours: 0, minutes: 0, seconds: 0 };
     
     const now = timer.isPaused ? timer.pauseTimestamp : Date.now();
     const elapsed = Math.floor((now - timer.startTimestamp - timer.totalPausedTime) / 1000);
@@ -89,7 +90,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   };
 
   const autoStopTimer = async () => {
-    if (!timer.running) return;
+    if (!timer.running || !isTimerForThisTask) return;
 
     const stopTimeMs = Date.now();
     const elapsed = getElapsedTime();
@@ -97,8 +98,10 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     const startTimeFormatted = timer.startTimestamp ? format12Hour(new Date(timer.startTimestamp)) : { time: "--:--:--", period: "" };
     const stopTimeFormatted = format12Hour(new Date(stopTimeMs));
     
+    const recordTitle = title.trim() || timer.title.trim() || "Auto-saved";
+    
     const newRecord = {
-      title: title || "Auto-saved",
+      title: recordTitle,
       startTime: startTimeFormatted.time,
       startPeriod: startTimeFormatted.period,
       stopTime: stopTimeFormatted.time,
@@ -144,7 +147,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
         try {
           const currentTaskData = tasks.find((task: any) => task.id === taskId);
           
-          if (currentTaskData?.status === "Complete" && timer.running) {
+          if (currentTaskData?.status === "Complete" && timer.running && isTimerForThisTask) {
             await autoStopTimer();
             return;
           }
@@ -160,10 +163,11 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
             }
             
             setLocalTitle(state.title || "");
-            dispatch(setTitle(state.title || ""));
             
-            if (state.running && currentTaskData?.status !== "Complete") {
-              dispatch(startTimer(state.startTimestamp));
+            // Only restore timer if it was for THIS task
+            if (state.running && currentTaskData?.status !== "Complete" && state.taskId === taskId) {
+              dispatch(setTitle(state.title || ""));
+              dispatch(startTimer(state.startTimestamp, taskId));
               
               if (state.isPaused) {
                 dispatch(pauseTimer(state.pauseTimestamp));
@@ -176,10 +180,9 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
                 }, 1000);
               }
             }
-          } else {
-            // If no saved state, clear the title
-            setLocalTitle("");
-            dispatch(setTitle(""));
+          } else if (isTimerForThisTask && timer.running) {
+            // Timer is running for this task from global state
+            setLocalTitle(timer.title);
           }
         } catch (error) {
           console.log("Error loading timer state:", error);
@@ -187,22 +190,15 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
       };
 
       loadTimerState();
-
-      return () => {
-        // timer title reset
-        if (!timer.running) {
-          setLocalTitle("");
-          dispatch(setTitle(""));
-        }
-      };
-    }, [taskId, tasks])
+    }, [taskId, tasks, isTimerForThisTask])
   );
 
   useEffect(() => {
     const saveTimerState = async () => {
       try {
-        if (timer.running) {
+        if (timer.running && isTimerForThisTask) {
           const state = {
+            taskId,
             title,
             running: timer.running,
             isPaused: timer.isPaused,
@@ -214,7 +210,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
             seconds: timer.seconds
           };
           await AsyncStorage.setItem(`timerState-${taskId}`, JSON.stringify(state));
-        } else {
+        } else if (!isTimerForThisTask) {
           await AsyncStorage.removeItem(`timerState-${taskId}`);
         }
       } catch (error) {
@@ -223,17 +219,17 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     };
 
     saveTimerState();
-  }, [timer, title, taskId]);
+  }, [timer, title, taskId, isTimerForThisTask]);
 
   useEffect(() => {
     const checkTaskStatus = async () => {
-      if (isTaskComplete && timer.running) {
+      if (isTaskComplete && timer.running && isTimerForThisTask) {
         await autoStopTimer();
       }
     };
 
     checkTaskStatus();
-  }, [isTaskComplete, timer.running]);
+  }, [isTaskComplete, timer.running, isTimerForThisTask]);
 
   useEffect(() => {
     return () => {
@@ -242,16 +238,19 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   }, []);
 
   const handleStart = () => {
-    const inputTitle = title?.trim();  
+    const inputTitle = title.trim();  
 
     if (!inputTitle) {
       showAlert("Title Required", "Please enter a project task before saving.");
       return;
     }
 
-    if (!timer.running) {
+    // Save title to Redux before starting timer
+    dispatch(setTitle(inputTitle));
+
+    if (!timer.running || !isTimerForThisTask) {
       const now = Date.now();
-      dispatch(startTimer(now));
+      dispatch(startTimer(now, taskId)); // Pass taskId here
 
       if (intervalRef.current) clearInterval(intervalRef.current);
 
@@ -271,7 +270,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   };
 
   const handlePause = () => {
-    if (!timer.running || timer.isPaused) return;
+    if (!timer.running || timer.isPaused || !isTimerForThisTask) return;
 
     const now = Date.now();
     dispatch(pauseTimer(now));
@@ -283,7 +282,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
   };
 
   const handleStop = async () => {
-    if (!timer.running) return;
+    if (!timer.running || !isTimerForThisTask) return;
 
     const stopTimeMs = Date.now();
     const elapsed = getElapsedTime();
@@ -291,8 +290,11 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     const startTimeFormatted = timer.startTimestamp ? format12Hour(new Date(timer.startTimestamp)) : { time: "--:--:--", period: "" };
     const stopTimeFormatted = format12Hour(new Date(stopTimeMs));
     
+    // Use the current title from state (which is already in Redux)
+    const recordTitle = title.trim() || timer.title.trim() || "Untitled";
+    
     const newRecord = {
-      title: title || "Untitled",
+      title: recordTitle,
       startTime: startTimeFormatted.time,
       startPeriod: startTimeFormatted.period,
       stopTime: stopTimeFormatted.time,
@@ -305,7 +307,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     await AsyncStorage.setItem(`timerRecords-${taskId}`, JSON.stringify(updatedRecords));
 
     let totalSecondsAll = 0;
-    updatedRecords.forEach((rec: any) => {
+    updatedRecords.map((rec: any) => {
       const [h, m, s] = rec.totalTime.split(":").map(Number);
       totalSecondsAll += h * 3600 + m * 60 + s;
     });
@@ -331,32 +333,33 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
 
   const handleTitleChange = (text: string) => {
     setLocalTitle(text);
-    dispatch(setTitle(text));
+    if (isTimerForThisTask) {
+      dispatch(setTitle(text));
+    }
   };
 
   const renderRecord = ({ item }: { item: any}) => (
     <View style={ProjectTaskSheet.recordRowCard}>
-  <View style={ProjectTaskSheet.titleColumn}>
-    <Text style={ProjectTaskSheet.recordLabel}>Title</Text>
-    <Text style={ProjectTaskSheet.recordValue}>{item.title}</Text>
-  </View>
-  <View style={ProjectTaskSheet.smallColumn}>
-    <Text style={ProjectTaskSheet.recordLabel}>Start</Text>
-    <Text style={ProjectTaskSheet.recordValue}>{item.startTime}</Text>
-    <Text style={ProjectTaskSheet.periodText}>{item.startPeriod}</Text>
-  </View>
-  <View style={ProjectTaskSheet.smallColumn}>
-    <Text style={ProjectTaskSheet.recordLabel}>Stop</Text>
-    <Text style={ProjectTaskSheet.recordValue}>{item.stopTime}</Text>
-    <Text style={ProjectTaskSheet.periodText}>{item.stopPeriod}</Text>
-  </View>
-  <View style={ProjectTaskSheet.smallColumn}>
-    <Text style={ProjectTaskSheet.recordLabel}>Total</Text>
-    <Text style={ProjectTaskSheet.recordValue}>h:m:s</Text>
-    <Text style={ProjectTaskSheet.recordValue}>{item.totalTime}</Text>
-  </View>
-</View>
-
+      <View style={ProjectTaskSheet.titleColumn}>
+        <AppText style={ProjectTaskSheet.recordLabel}>Title</AppText>
+        <AppText style={ProjectTaskSheet.recordValue}>{item.title}</AppText>
+      </View>
+      <View style={ProjectTaskSheet.smallColumn}>
+        <AppText style={ProjectTaskSheet.recordLabel}>Start</AppText>
+        <AppText style={ProjectTaskSheet.recordValue}>{item.startTime}</AppText>
+        <AppText style={ProjectTaskSheet.periodText}>{item.startPeriod}</AppText>
+      </View>
+      <View style={ProjectTaskSheet.smallColumn}>
+        <AppText style={ProjectTaskSheet.recordLabel}>Stop</AppText>
+        <AppText style={ProjectTaskSheet.recordValue}>{item.stopTime}</AppText>
+        <AppText style={ProjectTaskSheet.periodText}>{item.stopPeriod}</AppText>
+      </View>
+      <View style={ProjectTaskSheet.smallColumn}>
+        <AppText style={ProjectTaskSheet.recordLabel}>Total</AppText>
+        <AppText style={ProjectTaskSheet.recordValue}>h:m:s</AppText>
+        <AppText style={ProjectTaskSheet.recordValue}>{item.totalTime}</AppText>
+      </View>
+    </View>
   );
 
   const getTotalRecordedTime = () => {
@@ -367,7 +370,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
       totalSeconds += h * 3600 + m * 60 + s;
     });
 
-    if (timer.running) {
+    if (timer.running && isTimerForThisTask) {
       const currentElapsed = getElapsedTime();
       totalSeconds += currentElapsed.hours * 3600 + currentElapsed.minutes * 60 + currentElapsed.seconds;
     }
@@ -379,7 +382,7 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   };
 
-  const displayTime = timer.running ? getElapsedTime() : { hours: timer.hours, minutes: timer.minutes, seconds: timer.seconds };
+  const displayTime = (timer.running && isTimerForThisTask) ? getElapsedTime() : { hours: 0, minutes: 0, seconds: 0 };
 
   return (
     <SafeAreaProvider>
@@ -403,13 +406,11 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
         </View>
       )}
 
-      {/* Total Task Time Section */}
       <View style={ProjectTaskSheet.summaryCard}>
         <Text style={ProjectTaskSheet.summaryLabel}>Total Task Time</Text>
         <Text style={ProjectTaskSheet.summaryValue}>{getTotalRecordedTime()}</Text>
       </View>
 
-      {/* Search Input */}
       <View style={{ paddingHorizontal: wp("3%")}}>
         <CustomTextInput
           placeholder="Search Task"
@@ -418,7 +419,6 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
         />
       </View>
 
-      {/* Records List */}
       <FlatList
         data={filteredRecords}
         keyExtractor={(_, index) => index.toString()}
@@ -436,7 +436,6 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
         }
       />
 
-      {/* Timer Card at Bottom with KeyboardAvoidingView */}
       <KeyboardAvoidingView
         behavior="position"
         keyboardVerticalOffset={-10}
@@ -462,44 +461,40 @@ export const TimerTaskScreen = ({ navigation, route }: any) => {
             </Text>
 
             <View style={{ flexDirection: "row" }}>
-  { !timer.running ? (
-    // Timer not started yet
-    <TouchableOpacity
-      style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
-      onPress={handleStart}
-      disabled={isTaskComplete}
-    >
-      <Text style={ProjectTaskSheet.btnText}>Start</Text>
-    </TouchableOpacity>
-  ) : timer.isPaused ? (
-    // Timer paused
-    <TouchableOpacity
-      style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
-      onPress={handleStart} // same handler resumes the timer
-      disabled={isTaskComplete}
-    >
-      <Text style={ProjectTaskSheet.btnText}>Resume</Text>
-    </TouchableOpacity>
-  ) : (
-    // Timer running
-    <TouchableOpacity
-      style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
-      onPress={handlePause}
-      disabled={isTaskComplete}
-    >
-      <Text style={ProjectTaskSheet.btnText}>Pause</Text>
-    </TouchableOpacity>
-  )}
+              {!timer.running || !isTimerForThisTask ? (
+                <TouchableOpacity
+                  style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
+                  onPress={handleStart}
+                  disabled={isTaskComplete}
+                >
+                  <Text style={ProjectTaskSheet.btnText}>Start</Text>
+                </TouchableOpacity>
+              ) : timer.isPaused ? (
+                <TouchableOpacity
+                  style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
+                  onPress={handleStart}
+                  disabled={isTaskComplete}
+                >
+                  <Text style={ProjectTaskSheet.btnText}>Resume</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={[ProjectTaskSheet.startBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
+                  onPress={handlePause}
+                  disabled={isTaskComplete}
+                >
+                  <Text style={ProjectTaskSheet.btnText}>Pause</Text>
+                </TouchableOpacity>
+              )}
 
-  <TouchableOpacity
-    style={[ProjectTaskSheet.stopBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
-    onPress={handleStop}
-    disabled={isTaskComplete && !timer.running}
-  >
-    <Text style={ProjectTaskSheet.btnText}>Stop</Text>
-  </TouchableOpacity>
-</View>
-
+              <TouchableOpacity
+                style={[ProjectTaskSheet.stopBtn, isTaskComplete && ProjectTaskSheet.btnDisabled]}
+                onPress={handleStop}
+                disabled={isTaskComplete && !isTimerForThisTask}
+              >
+                <Text style={ProjectTaskSheet.btnText}>Stop</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>

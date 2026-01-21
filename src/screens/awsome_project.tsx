@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal, Alert } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal, } from "react-native";
 import { Colors } from "../components/app_color";
 import { AppBar } from "../components/appbar";
 import AppButton from "../components/button";
@@ -31,13 +31,6 @@ export const AwsomeTaskScreen = ({ navigation }: any) => {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [selectedTaskTitle, setSelectedTaskTitle] = useState<string>("");
   const [isDeleteAction, setIsDeleteAction] = useState(false);
-
-
-  const showAlert = (title: string, message: string) => {
-    setAlertTitle(title);
-    setAlertMessage(message);
-    setAlertVisible(true);
-  };
 
   useEffect(() => {
     const loadTimes = async () => {
@@ -82,10 +75,7 @@ export const AwsomeTaskScreen = ({ navigation }: any) => {
   const handleDescriptionChange = (text: string) => {
     if (text.length <= 50) {
       setNewDescription(text);
-      if (text.trim()) setNewDescriptionError("");
-    } else {
-      setNewDescriptionError("Title must be 50 characters or less");
-    }
+    } 
   };
 
   const saveTaskHandler = () => {
@@ -95,16 +85,6 @@ export const AwsomeTaskScreen = ({ navigation }: any) => {
 
     if(!newTitle.trim()){
       setNewTitleError('Title is required');
-      return;
-    }
-
-    if (newTitle.length > 30) {
-      setNewTitleError('Title must be 25 characters or less');
-      return;
-    }
-    
-    if (newDescription.length > 50) {
-      setNewDescriptionError('Description must be 50 characters or less');
       return;
     }
 
@@ -171,7 +151,7 @@ const handleConfirmComplete = () => {
   };
 
   const formatTimeWithDays = (timeString: string) => {
-    const [hours, minutes, seconds] = timeString.split(":").map(Number);
+    const [hours, minutes ] = timeString.split(":").map(Number);
     
     const days = Math.floor(hours / 8);
     const remainingHours = hours % 8;
@@ -228,7 +208,7 @@ const handleConfirmComplete = () => {
   placeholder="Project Description"
   value={newDescription}
   onChangeText={handleDescriptionChange} 
-  multiline
+  multiline={true}
   maxLength={50}
 />
 

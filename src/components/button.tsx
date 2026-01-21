@@ -1,7 +1,7 @@
 import React from "react";
-import { TouchableOpacity, Text } from "react-native";
+import { TouchableOpacity, } from "react-native";
 import { AppText } from "./text";
-import { widthPercentageToDP as wp, heightPercentageToDP as hp } from "react-native-responsive-screen";
+import { heightPercentageToDP as hp } from "react-native-responsive-screen";
 
 
 const AppButton = ({ title, onPress, style, color, height, width }:any) => {

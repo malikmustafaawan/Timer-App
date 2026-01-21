@@ -97,7 +97,7 @@ export const ProjectTaskSheet = StyleSheet.create({
   justifyContent: "flex-start",
   },
   titleColumn: {
-  flex: 2, // Takes twice the space of other columns
+  flex: 2, 
   alignItems: "flex-start",
   
 },

@@ -1,18 +1,17 @@
-import { Alert, ScrollView, View } from "react-native"
+import { ScrollView, View } from "react-native"
 import { AppTextStyles } from "../components/style_sheet/text_stylesheet"
 import { Colors } from "../components/app_color"
 import { AppText } from "../components/text"
 import React, { useState } from "react"
 import { CustomTextInput } from "../components/input_text"
 import AppButton from "../components/button"
-import { widthPercentageToDP as wp, heightPercentageToDP as hp } from "react-native-responsive-screen";
+import { heightPercentageToDP as hp } from "react-native-responsive-screen";
 import { AppBar } from "../components/appbar"
-
 
 
 export const TaskDetail=({route,navigation}:any)=>{
 
-  const { task, updateTask, deleteTask } = route.params;
+  const { task, updateTask } = route.params;
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description);
   const [dueDate, setDueDate] = useState(task.dueDate);
@@ -35,23 +34,23 @@ export const TaskDetail=({route,navigation}:any)=>{
     navigation.goBack();
   };
 
-  const handleDelete = () => {
-    Alert.alert(
-      "Delete Task",
-      "Are you sure you want to delete this task?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            deleteTask(task.id);
-            navigation.goBack();
-          },
-        },
-      ]
-    );
-  };
+  // const handleDelete = () => {
+  //   Alert.alert(
+  //     "Delete Task",
+  //     "Are you sure you want to delete this task?",
+  //     [
+  //       { text: "Cancel", style: "cancel" },
+  //       {
+  //         text: "Delete",
+  //         style: "destructive",
+  //         onPress: () => {
+  //           deleteTask(task.id);
+  //           navigation.goBack();
+  //         },
+  //       },
+  //     ]
+  //   );
+  // };
 
   const handleComplete = () => {
   const updatedTask = { ...task, completed: true };

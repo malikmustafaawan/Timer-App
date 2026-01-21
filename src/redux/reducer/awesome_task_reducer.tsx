@@ -1,4 +1,4 @@
-import { LOAD_TASKS, ADD_TASK, TOGGLE_STATUS, DELETE_TASK, updateTaskTime } from "../action/awesome_task_action";
+import { LOAD_TASKS, ADD_TASK, TOGGLE_STATUS, DELETE_TASK, } from "../action/awesome_task_action";
 import { AwesomeTask } from '../action/awesome_task_action';
 
 interface AwesomeTaskState {
@@ -7,7 +7,7 @@ interface AwesomeTaskState {
 
 const initialState: AwesomeTaskState = { 
   tasks: [],
-  // timer: AwesomeTask[],
+  
  };
 
 export const awesomeTaskReducer = (state = initialState, action: any) => {
